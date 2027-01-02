@@ -3,7 +3,7 @@
   /* ======================================================================
      Constants & helpers
      ====================================================================== */
-  const VERSION = '2.7.0';
+  const VERSION = '2.7.1';
   const DB_VERSION = 2;
   const MAX_STEPS = 40;
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
