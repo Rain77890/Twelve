@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist-portable/
+
+# built by `npm run build`
+src/app.min.js
+src/styles.min.css
+src/vendor/
+
+# local only
+hosting/
+.firebase/
+.firebaserc
+.wrangler/
+.dev.vars
+.env*

@@ -1,0 +1,16 @@
+{
+  // Setup: npx wrangler login, npx wrangler secret put GEMINI_API_KEY, npx wrangler deploy
+  "name": "twelve-verify",
+  "main": "src/index.js",
+  "workers_dev": false, // offline: the proof check is switched off. Set to true and redeploy to bring it back.
+  "preview_urls": false,
+  "compatibility_date": "2026-09-01",
+  "durable_objects": { "bindings": [{ "name": "QUOTA", "class_name": "Quota" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Quota"] }],
+  "vars": {
+    "FIREBASE_PROJECT_ID": "twelve-a4af7",
+    "GEMINI_MODEL": "gemini-3.5-flash-lite,gemini-3.6-flash,gemini-3.8-flash" /* tried in this order */,
+    "DAILY_LIMIT": "10",
+    "APP_DAILY_LIMIT": "200"
+  }
+}
