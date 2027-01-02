@@ -14,7 +14,7 @@ let passed = 0, failed = 0;
 const check = (name, ok, got) => { ok ? passed++ : failed++; console.log(`${ok ? '  ok  ' : ' FAIL '} ${name}`); if (!ok && got !== undefined) console.log('        got:', JSON.stringify(got)); };
 
 /* ---- the site, with the hosting headers from firebase.json, and the pretend cloud ---- */
-const headers = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'firebase.json'), 'utf8')).hosting.headers[0].headers.map((h) => [h.key, h.value]));
+const headers = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'firebase.json'), 'utf8')).hosting[0].headers[0].headers.map((h) => [h.key, h.value]));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const cloud = new Map(), listeners = new Set();
 const server = http.createServer(async (req, res) => {
