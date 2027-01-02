@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-portable/
+web-dist/
 
 # built by `npm run build`
 src/app.min.js

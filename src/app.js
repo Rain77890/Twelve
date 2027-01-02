@@ -132,8 +132,9 @@
     rose: { name: 'Rose', c: '#e8466a' },
     violet: { name: 'Violet', c: '#9b5de5' }
   };
+  const WEB = !!window.twelve?.web; // the website (web/bridge.js) rather than the Windows app
   const DEFAULT_SHORTCUTS = { newGoal: 'n', voice: 'v', settings: ',' };
-  const DEFAULT_PREFS = { theme: 'midnight', customBg: '#15161c', accent: 'indigo', customAccent: '#6e79f2', ambient: true, celebrate: true, reduceMotion: false, voiceAutoAdd: false, customCats: [], customThemes: [], defaultCategory: '', remindDeadlines: true, notifyHabits: true, cloudSync: false, shortcuts: { ...DEFAULT_SHORTCUTS } };
+  const DEFAULT_PREFS = { theme: 'midnight', customBg: '#15161c', accent: 'indigo', customAccent: '#6e79f2', ambient: true, celebrate: true, reduceMotion: false, voiceAutoAdd: false, customCats: [], customThemes: [], defaultCategory: '', remindDeadlines: true, notifyHabits: true, cloudSync: WEB, shortcuts: { ...DEFAULT_SHORTCUTS } };
   let P = { ...DEFAULT_PREFS, ...safeJSON(localStorage.getItem(PREFS_KEY), {}) };
   if (!THEMES[P.theme] && P.theme !== 'custom') P.theme = DEFAULT_PREFS.theme;
   if (P.accent !== 'custom' && !ACCENTS[P.accent]) P.accent = DEFAULT_PREFS.accent;
@@ -687,7 +688,7 @@
     get available() { return !!window.twelve?.voice; },
     active: false,
     async listen(onStatus, onPartial) {
-      if (!this.available) return { ok: false, error: 'Voice input is available in the desktop app only.' };
+      if (!this.available) return { ok: false, error: WEB ? 'This browser doesn’t support voice input. Try Chrome or Edge.' : 'Voice input is available in the desktop app only.' };
       this.active = true;
       const off = window.twelve.voice.onStatus((s) => { if (s.engine) markEngine(s.engine); onStatus && onStatus(s); });
       const offP = onPartial ? window.twelve.voice.onPartial((p) => onPartial(p.text)) : () => {};
@@ -711,6 +712,7 @@
   }
   function voiceErrorText(res) {
     if (!res.ok) {
+      if (WEB) return res.error || 'Voice input failed.';
       if (res.code === 'no-mic') return 'No microphone found. Connect one and allow mic access in Windows privacy settings.';
       if (res.code === 'no-recognizer') return 'Windows speech recognition isn’t installed for your language.';
       const e = (res.error || '').toLowerCase();
@@ -2297,9 +2299,9 @@ service cloud.firestore {
       </section>
 
       <section class="set-section">
-        <div class="set-head"><h2>Notifications</h2><p>Desktop reminders${window.twelve ? '' : ' (desktop app only)'}.</p></div>
+        <div class="set-head"><h2>Notifications</h2><p>${WEB ? 'Reminders in this browser. Press Send test to allow them.' : `Desktop reminders${window.twelve ? '' : ' (desktop app only)'}.`}</p></div>
         <div class="card">
-          ${toggleRow('remindDeadlines', 'Deadline reminders', 'Banner + desktop alert when a goal is due soon or overdue.')}
+          ${toggleRow('remindDeadlines', 'Deadline reminders', 'Banner + notification when a goal is due soon or overdue.')}
           ${toggleRow('notifyHabits', 'Habit reminders', 'A daily nudge about habits still due today.')}
           <div class="set-row">
             <div class="set-label"><strong>Test</strong><span>Send a sample desktop notification now.</span></div>
@@ -2318,7 +2320,7 @@ service cloud.firestore {
       </section>` : ''}
 
       <section class="set-section">
-        <div class="set-head"><h2>Cloud sync</h2><p>Keep goals, habits and reflections in step across your devices. Proof files stay on each device.</p></div>
+        <div class="set-head"><h2>Cloud sync</h2><p>Keep goals, habits and reflections in step across your devices. Proof files stay on each device.${WEB ? ' To see goals from the Windows app here, turn on Cloud sync there too.' : ''}</p></div>
         <div class="card">
           <div class="set-row">
             <div class="set-label"><strong>Sync this account</strong><span class="sync-line"><span class="sync-dot ${Sync.status}" id="sync-dot"></span><span id="sync-status">${syncStatusText(Sync.status)}</span></span></div>
@@ -2333,11 +2335,12 @@ service cloud.firestore {
       </section>
 
       <section class="set-section">
-        <div class="set-head"><h2>Updates</h2><p>Twelve ${VERSION}. New versions download and install automatically.</p></div>
+        <div class="set-head"><h2>Updates</h2><p>Twelve ${VERSION}. ${WEB ? 'The website is always the newest version.' : 'New versions download and install automatically.'}</p></div>
         <div class="card">
           <div class="set-row">
-            <div class="set-label"><strong>App updates</strong><span id="upd-status">${window.twelve && window.twelve.updates ? 'Up to date' : 'Available in the installed desktop app'}</span></div>
-            <div class="set-control" id="upd-ctl"><button class="btn btn-secondary sm" data-action="update-check" ${window.twelve && window.twelve.updates ? '' : 'disabled'}>Check for updates</button></div>
+            ${WEB ? `<div class="set-label"><strong>Twelve for Windows</strong><span>The same goals in a desktop app.</span></div>
+            <div class="set-control"><button class="btn btn-secondary sm" data-action="open-link" data-url="https://github.com/Rain77890/twelve/releases/latest">Download</button></div>` : `<div class="set-label"><strong>App updates</strong><span id="upd-status">${window.twelve && window.twelve.updates ? 'Up to date' : 'Available in the installed desktop app'}</span></div>
+            <div class="set-control" id="upd-ctl"><button class="btn btn-secondary sm" data-action="update-check" ${window.twelve && window.twelve.updates ? '' : 'disabled'}>Check for updates</button></div>`}
           </div>
         </div>
       </section>
@@ -2354,7 +2357,7 @@ service cloud.firestore {
             <div class="set-control"><button class="btn btn-secondary sm" data-action="export-pdf">${icons.file}Export PDF</button></div>
           </div>
           <div class="set-row">
-            <div class="set-label"><strong>Backup &amp; restore</strong><span>Save a full backup file, or restore one — great for moving to a new PC.</span></div>
+            <div class="set-label"><strong>Backup &amp; restore</strong><span>Save a full backup file, or restore one — great for moving to a new ${WEB ? 'browser' : 'PC'}.</span></div>
             <div class="set-control"><button class="btn btn-secondary sm" data-action="backup">Back up</button><button class="btn btn-secondary sm" data-action="restore">Restore…</button></div>
           </div>
         </div>
@@ -2373,14 +2376,14 @@ service cloud.firestore {
           </div>
           ${toggleRow('voiceAutoAdd', 'Add instantly when a month is spoken', 'Skip the review step if you say the month, e.g. “… in March”.')}
           <div class="set-row">
-            <div class="set-label"><strong>Recognition engine</strong><span><span id="engine-label" style="display:inline;margin:0">${engineLabel}</span>. For the best accuracy, turn on “Online speech recognition” in Windows.</span></div>
-            <div class="set-control"><button class="btn btn-secondary sm" data-action="speech-settings">Open Windows settings</button></div>
+            ${WEB ? '<div class="set-label"><strong>How it works</strong><span>Your browser turns speech into text. Chrome, Edge and Safari may send the recording to Google, Microsoft or Apple to do it.</span></div>' : `<div class="set-label"><strong>Recognition engine</strong><span><span id="engine-label" style="display:inline;margin:0">${engineLabel}</span>. For the best accuracy, turn on “Online speech recognition” in Windows.</span></div>
+            <div class="set-control"><button class="btn btn-secondary sm" data-action="speech-settings">Open Windows settings</button></div>`}
           </div>
         </div>
       </section>
 
       <section class="set-section">
-        <div class="set-head"><h2>Accounts</h2><p>Accounts you’ve used on this computer.</p></div>
+        <div class="set-head"><h2>Accounts</h2><p>Accounts you’ve used ${WEB ? 'in this browser' : 'on this computer'}.</p></div>
         <div class="card">
           ${accounts.map((a) => {
             const me = a.email === S.user.email;
@@ -2586,7 +2589,12 @@ service cloud.firestore {
   }
 
   /* ---------- Notifications ---------- */
-  function testNotify() {
+  async function testNotify() {
+    if (WEB) {
+      const shown = await window.twelve.notify({ title: 'Twelve', body: 'Notifications are working 🎉', ask: true });
+      toast(shown ? 'Sent a test notification' : 'This browser isn’t allowing notifications for Twelve.', shown ? undefined : 'err');
+      return;
+    }
     if (window.twelve?.notify) { window.twelve.notify({ title: 'Twelve', body: 'Notifications are working 🎉' }); toast('Sent a test notification'); }
     else toast('Notifications work in the desktop app.', 'err');
   }
@@ -2606,7 +2614,7 @@ service cloud.firestore {
     return msgs;
   }
   function maybeNotifyDaily() {
-    if (!window.twelve?.notify) return;
+    if (!window.twelve?.notify || (WEB && !window.twelve.canNotify())) return;
     const today = todayKey();
     if (localStorage.getItem('twelve.notified') === today) return;
     const msgs = reminderMessages();
@@ -2638,7 +2646,7 @@ service cloud.firestore {
   async function exportPDF() {
     if (!window.twelve?.exportPDF) { toast('PDF export works in the desktop app.', 'err'); return; }
     const res = await window.twelve.exportPDF({ name: `twelve-${S.year}-report.pdf`, html: reportHTML(S.year) });
-    if (res && res.ok) toast('Report saved');
+    if (res && res.ok) toast(WEB ? 'In the print window, choose “Save as PDF”' : 'Report saved');
   }
   function reportHTML(year) {
     const sc = computeScore(year), st = yearStats(year), best = bestMonth(year), all = allCats();
@@ -2839,7 +2847,7 @@ service cloud.firestore {
       btn.innerHTML = icons.stop;
       input.placeholder = 'Starting microphone…';
       const res = await Voice.listen(
-        (s) => { if (s.state === 'listening' && input.isConnected) input.placeholder = s.engine === 'windows' ? 'Listening… speak now' : 'Listening (offline)… speak now'; },
+        (s) => { if (s.state === 'listening' && input.isConnected) input.placeholder = s.engine === 'offline' ? 'Listening (offline)… speak now' : 'Listening… speak now'; },
         (text) => { if (input.isConnected) input.value = text; }
       );
       if (!btn.isConnected) return;
@@ -3191,7 +3199,7 @@ service cloud.firestore {
       const res = await Voice.listen(
         (s) => {
           if (s.state === 'listening' && status.isConnected) {
-            const eng = s.engine === 'windows' ? 'Listening…' : 'Listening (offline)…';
+            const eng = s.engine === 'offline' ? 'Listening (offline)…' : 'Listening…';
             setStatus('', `<span class="levels"><i></i><i></i><i></i><i></i></span><span>${eng} say your goal and the month</span>`);
           }
         },
